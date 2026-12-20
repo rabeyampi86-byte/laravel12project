@@ -38,7 +38,7 @@ export default function Reservation({rooms = []}) {
 </div>
 </div>
 <div id={"booking_form_wrap"}>
-<RivoraReservationForm room={rooms} />
+<RivoraReservationForm rooms={rooms} />
 <div id={"error_message"} className={"error"}>Sorry, error occured this time sending your message.</div>
 </div>
 </div>

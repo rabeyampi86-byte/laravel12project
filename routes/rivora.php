@@ -21,7 +21,7 @@ Route::prefix('')->name('rivora.')->group(function () {
     Route::get('/room/{slug?}', [PageController::class, 'roomSingle'])->name('room.single');
     Route::get('/reservation', [PageController::class, 'reservation'])->name('reservation');
     Route::post('/reservation', [BookingController::class, 'store'])->name('reservation.store');
-    Route::get('/reservation/availablity', [BookingController::class, 'availability'])->name('reservation.availability');
+    Route::get('/reservation/availability', [BookingController::class, 'availability'])->name('reservation.availability');
     Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
     Route::get('/gallery/carousel', [PageController::class, 'galleryCarousel'])->name('gallery.carousel');
     Route::get('/testimonials', [PageController::class, 'testimonials'])->name('testimonials');

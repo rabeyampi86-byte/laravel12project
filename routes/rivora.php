@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Rivora\PageController;
 use App\Http\Controllers\Rivora\BookingController;
 use App\Http\Controllers\Rivora\ContactController;
+use App\Http\Controllers\RoomAvailabilityController;
 
 Route::prefix('')->name('rivora.')->group(function () {
     Route::get('/', [PageController::class, 'home'])->name('home');
@@ -18,10 +19,10 @@ Route::prefix('')->name('rivora.')->group(function () {
     Route::get('/rooms/list', [PageController::class, 'roomsList'])->name('rooms.list');
     Route::get('/rooms/split', [PageController::class, 'roomsSplit'])->name('rooms.split');
     Route::get('/rooms/slider', [PageController::class, 'roomsSlider'])->name('rooms.slider');
+    Route::get('/room/{slug}/availability', [BookingController::class, 'availability'])->name('room.availability');
     Route::get('/room/{slug?}', [PageController::class, 'roomSingle'])->name('room.single');
     Route::get('/reservation', [PageController::class, 'reservation'])->name('reservation');
     Route::post('/reservation', [BookingController::class, 'store'])->name('reservation.store');
-    Route::get('/reservation/availability', [BookingController::class, 'availability'])->name('reservation.availability');
     Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
     Route::get('/gallery/carousel', [PageController::class, 'galleryCarousel'])->name('gallery.carousel');
     Route::get('/testimonials', [PageController::class, 'testimonials'])->name('testimonials');
@@ -31,4 +32,5 @@ Route::prefix('')->name('rivora.')->group(function () {
     Route::get('/offers/{slug}', [PageController::class, 'offerSingle'])->name('offers.single');
     Route::get('/contact', [PageController::class, 'contact'])->name('contact');
     Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+    Route::post('/check-availability', [RoomAvailabilityController::class, 'checkAvailability']);
 });

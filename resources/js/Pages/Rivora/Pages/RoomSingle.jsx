@@ -1,7 +1,48 @@
 import HotelLayout from '../../../Layouts/HotelLayout';
-
+import { Link, useForm } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import axios from 'axios';
 
 export default function RoomSingle() {
+  const [availability, setAvailability] = useState(null);
+const [checking, setChecking] = useState(false);
+  const {data, setData, post, processing, errors } = useForm({
+    checkin: '',
+    checkout: '',
+    rooms: '1',
+    guests: '2',
+    room_type: 'standared-room',
+  });
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setAvailability(null);
+    setChecking(true);
+
+    try {
+        const response = await axios.post('/check-availability', data);
+
+        setAvailability(response.data);
+
+    } catch (error) {
+        if (error.response?.status === 422) {
+            setAvailability({
+                success: false,
+                message: 'Please check your selected dates and booking information.',
+                data: [],
+            });
+        } else {
+            setAvailability({
+                success: false,
+                message: 'Something went wrong. Please try again.',
+                data: [],
+            });
+        }
+    } finally {
+        setChecking(false);
+    }
+};
   return (
     <HotelLayout title={"Room Details"}>
       <>
@@ -111,53 +152,173 @@ export default function RoomSingle() {
 </div>
 <div className={"col-lg-4"} id={"booking"}>
 <div className={"p-40 bg-white rounded-1"}>
-<form name={"contactForm"} id={"contact_form"} method={"post"} action={"#"}>
-<div className={"row g-4 align-items-end"}>
-<div className={"col-lg-12"}>
-<div className={"fs-18 text-dark fw-500 mb-10"}>Check In</div>
-<input type={"text"} id={"checkin"} className={"form-control"} required={""} />
+
+<form
+  name="contactForm"
+  id="contact_form"
+  onSubmit={handleSubmit}
+>
+  <div className="row g-4 align-items-end">
+
+    <div className="col-lg-12">
+      <div className="fs-18 text-dark fw-500 mb-10">
+        Check In
+      </div>
+
+      <input
+        type="date"
+        id="checkin"
+        name="checkin"
+        className="form-control"
+        value={data.checkin}
+        onChange={(e) =>
+          setData('checkin', e.target.value)
+        }
+        required
+      />
+
+      {errors.checkin && (
+        <div className="text-danger">{errors.checkin}</div>
+      )}
+    </div>
+
+    <div className="col-lg-12">
+      <div className="fs-18 text-dark fw-500 mb-10">
+        Check Out
+      </div>
+
+      <input
+        type="date"
+        id="checkout"
+        name="checkout"
+        className="form-control"
+        value={data.checkout}
+        onChange={(e) =>
+          setData('checkout', e.target.value)
+        }
+        required
+      />
+
+      {errors.checkout && (
+        <div className="text-danger">{errors.checkout}</div>
+      )}
+    </div>
+
+    <div className="col-lg-12">
+      <div className="fs-18 text-dark fw-500 mb-10">
+        Rooms
+      </div>
+
+      <select
+        name="rooms"
+        id="rooms"
+        className="form-control"
+        value={data.rooms}
+        onChange={(e) =>
+          setData('rooms', e.target.value)
+        }
+      >
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((room) => (
+          <option key={room} value={room}>
+            {room}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div className="col-lg-12">
+      <div className="fs-18 text-dark fw-500 mb-10">
+        Guests
+      </div>
+
+      <select
+        name="guests"
+        id="guests"
+        className="form-control"
+        value={data.guests}
+        onChange={(e) =>
+          setData('guests', e.target.value)
+        }
+      >
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((guest) => (
+          <option key={guest} value={guest}>
+            {guest}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div className="col-lg-12">
+    <button
+        type="submit"
+        className="btn-main w-100"
+        disabled={checking}
+    >
+        {checking ? 'Checking Availability...' : 'Check Availability'}
+    </button>
 </div>
-<div className={"col-lg-12"}>
-<div className={"fs-18 text-dark fw-500 mb-10"}>Check Out</div>
-<input type={"text"} id={"checkout"} className={"form-control"} required={""} />
-</div>
-<div className={"col-lg-12"}>
-<div className={"fs-18 text-dark fw-500 mb-10"}>Rooms</div>
-<select name={"rooms"} id={"rooms"} className={"form-control"}>
-<option value={"1"}>1</option>
-<option value={"2"}>2</option>
-<option value={"3"}>3</option>
-<option value={"4"}>4</option>
-<option value={"5"}>5</option>
-<option value={"6"}>6</option>
-<option value={"7"}>7</option>
-<option value={"8"}>8</option>
-<option value={"9"}>9</option>
-<option value={"10"}>10</option>
-</select>
-</div>
-<div className={"col-lg-12"}>
-<div className={"fs-18 text-dark fw-500 mb-10"}>Guests</div>
-<select name={"guests"} id={"guests"} className={"form-control"}>
-<option value={"1"}>1</option>
-<option value={"2"}>2</option>
-<option value={"3"}>3</option>
-<option value={"4"}>4</option>
-<option value={"5"}>5</option>
-<option value={"6"}>6</option>
-<option value={"7"}>7</option>
-<option value={"8"}>8</option>
-<option value={"9"}>9</option>
-<option value={"10"}>10</option>
-</select>
-</div>
-<div className={"col-lg-12"}>
-<div id={"submit"}>
-<input type={"submit"} id={"send_message"} value={"Check Availability"} className={"btn-main w-100"} />
-</div>
-</div>
-</div>
+
+  </div>
 </form>
+{availability && (
+    <div className="mt-4">
+
+        <div className={`alert ${
+            availability.success
+                ? 'alert-success'
+                : 'alert-danger'
+        }`}>
+            <strong>
+                {availability.success
+                    ? 'Rooms Available!'
+                    : 'Rooms Unavailable!'}
+            </strong>
+
+            <p className="mb-0 mt-2">
+                {availability.message}
+            </p>
+        </div>
+
+        {availability.success && availability.data?.map((room) => (
+            <div
+                key={room.id}
+                className="border rounded-1 p-3 mb-3"
+            >
+                <h4>{room.name}</h4>
+
+                <p>
+                    Available Rooms: {room.available_rooms}
+                </p>
+
+                <p>
+                    Requested Rooms: {room.requested_rooms}
+                </p>
+
+                <p>
+                    Price per Night: {room.currency} {room.price_per_night}
+                </p>
+
+                <p>
+                    Total Nights: {room.night_count}
+                </p>
+
+                <h5>
+                    Total Amount: {room.currency} {room.total_amount}
+                </h5>
+
+                <Link
+                href={route('rivora.reservation')}
+                className="btn-main"
+>
+    Book This Room
+</Link>
+            </div>
+        ))}
+
+    </div>
+)}
+
+
 <div className={"mt-4"}>
 <small>Risk-free booking: Free cancellation available.</small>
 </div>

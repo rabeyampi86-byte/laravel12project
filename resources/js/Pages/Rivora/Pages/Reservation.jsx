@@ -1,7 +1,7 @@
 import HotelLayout from '../../../Layouts/HotelLayout';
 import RivoraReservationForm from '../../../Components/ReservationForm';
 
-export default function Reservation({rooms = []}) {
+export default function Reservation({ rooms = [], bookingDetails = {} }) {
   return (
     <HotelLayout title={"Reservation"}>
       <>
@@ -38,7 +38,10 @@ export default function Reservation({rooms = []}) {
 </div>
 </div>
 <div id={"booking_form_wrap"}>
-<RivoraReservationForm rooms={rooms} />
+<RivoraReservationForm
+    rooms={rooms}
+    bookingDetails={bookingDetails}
+/>
 <div id={"error_message"} className={"error"}>Sorry, error occured this time sending your message.</div>
 </div>
 </div>

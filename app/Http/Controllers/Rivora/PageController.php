@@ -1,10 +1,11 @@
 <?php
 
 namespace App\Http\Controllers\Rivora;
-
+use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Room;
 use Inertia\Inertia;
+
 
 class PageController extends Controller
 {
@@ -26,7 +27,23 @@ class PageController extends Controller
     public function roomsSplit() { return $this->page('RoomsSplit', 'Rooms Split'); }
     public function roomsSlider() { return $this->page('RoomsSlider', 'Rooms Slider'); }
     public function roomSingle(?string $slug = null) { return $this->page('RoomSingle', 'Room Details', ['room' => $slug ? Room::where('slug', $slug)->first() : null]); }
-    public function reservation() { return $this->page('Reservation', 'Make a Reservation', ['rooms' => Room::where('is_active', true)->orderBy('sort_order')->get(['id','name','slug','price_per_night','currency'])]); }
+    public function reservation(Request $request)
+{
+    return $this->page('Reservation', 'Make a Reservation', [
+        'rooms' => Room::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'slug', 'price_per_night', 'currency']),
+
+        'bookingDetails' => [
+            'room_id' => $request->query('room_id'),
+            'room_slug' => $request->query('room_slug'),
+            'checkin' => $request->query('checkin'),
+            'checkout' => $request->query('checkout'),
+            'rooms' => $request->query('rooms', 1),
+            'guests' => $request->query('guests', 2),
+        ],
+    ]);
+}
     public function gallery() { return $this->page('Gallery', 'Gallery'); }
     public function galleryCarousel() { return $this->page('GalleryCarousel', 'Gallery Carousel'); }
     public function testimonials() { return $this->page('Testimonials', 'Guest Testimonials'); }

@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
-    public function availability(Request $request)
+    public function availability(Request $request, string $slug)
 {
     $data = $request->validate([
         'check_in' => ['required', 'date', 'after_or_equal:today'],
@@ -24,49 +24,92 @@ class BookingController extends Controller
         'rooms_count' => ['required', 'integer', 'min:1', 'max:10'],
     ]);
 
-    // Find rooms already booked during the selected dates.
-    $bookedRooms = Booking::query()
-        ->selectRaw('room_id, SUM(rooms_count) as total_booked')
-        ->whereIn('status', ['pending', 'confirmed'])
-        ->where('check_in', '<', $data['check_out'])
-        ->where('check_out', '>', $data['check_in'])
-        ->groupBy('room_id')
-        ->pluck('total_booked', 'room_id');
-
-    // Get active room types.
-    $rooms = Room::query()
+    $room = Room::where('slug', $slug)
         ->where('is_active', true)
-        ->orderBy('sort_order')
-        ->get();
+        ->first();
 
-    // Calculate availability.
-    $availableRooms = $rooms->map(function ($room) use ($bookedRooms) {
-        $alreadyBooked = (int) ($bookedRooms[$room->id] ?? 0);
+    if (!$room) {
+        return response()->json([
+            'success' => false,
+            'available' => false,
+            'message' => 'This room is currently unavailable.',
+        ], 404);
+    }
 
-        return [
+    // Check guest capacity.
+    if (
+        $data['adults'] > ($room->max_adults * $data['rooms_count']) ||
+        (int) ($data['children'] ?? 0) >
+            ($room->max_children * $data['rooms_count'])
+    ) {
+        return response()->json([
+            'success' => false,
+            'available' => false,
+            'message' => 'Guest count exceeds the selected room capacity.',
+        ], 422);
+    }
+
+    // Check availability for every night.
+    $availableRooms = $this->getAvailableRoomCount(
+        $room,
+        $data['check_in'],
+        $data['check_out']
+    );
+
+    $isAvailable = $availableRooms >= $data['rooms_count'];
+
+    return response()->json([
+        'success' => true,
+        'available' => $isAvailable,
+        'room' => [
             'id' => $room->id,
             'name' => $room->name,
             'slug' => $room->slug,
             'price_per_night' => $room->price_per_night,
             'currency' => $room->currency,
-            'max_adults' => $room->max_adults,
-            'max_children' => $room->max_children,
             'inventory' => $room->inventory,
-            'available_rooms' => max(0, $room->inventory - $alreadyBooked),
-        ];
-    })->filter(function ($room) use ($data) {
-        return $room['available_rooms'] >= $data['rooms_count']
-            && $data['adults'] <= ($room['max_adults'] * $data['rooms_count'])
-            && (int) ($data['children'] ?? 0) <= ($room['max_children'] * $data['rooms_count']);
-    })->values();
-
-    return response()->json([
-        'success' => true,
-        'rooms' => $availableRooms,
-        'message' => $availableRooms->isEmpty()
-            ? 'No rooms are available for your selected dates.'
-            : 'Available rooms found.',
+            'available_rooms' => $availableRooms,
+        ],
+        'message' => $isAvailable
+            ? 'This room is available for your selected dates.'
+            : 'This room is not available for your selected dates.',
     ]);
+}
+private function getAvailableRoomCount(
+    Room $room,
+    string $checkIn,
+    string $checkOut
+): int {
+    $start = \Carbon\Carbon::parse($checkIn);
+    $end = \Carbon\Carbon::parse($checkOut);
+
+    $minimumAvailable = $room->inventory;
+
+    // Check each night separately.
+    while ($start->lt($end)) {
+
+        $date = $start->toDateString();
+
+        $bookedRooms = Booking::where('room_id', $room->id)
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereDate('check_in', '<=', $date)
+            ->whereDate('check_out', '>', $date)
+            ->sum('rooms_count');
+
+        $available = max(
+            0,
+            $room->inventory - (int) $bookedRooms
+        );
+
+        $minimumAvailable = min(
+            $minimumAvailable,
+            $available
+        );
+
+        $start->addDay();
+    }
+
+    return $minimumAvailable;
 }
     public function store(Request $request)
     {
@@ -95,15 +138,17 @@ class BookingController extends Controller
     throw ValidationException::withMessages([
         'adults' => 'Guest count exceeds the selected room capacity.'
     ]);
+    }
+        $availableRooms = $this->getAvailableRoomCount(
+        $room,
+        $data['check_in'],
+        $data['check_out']);
+
+        if ($availableRooms < $data['rooms_count']) {
+        throw ValidationException::withMessages([
+        'check_in' => 'Not enough rooms are available for the selected dates. Please choose different dates or fewer rooms.'
+    ]);
 }
-            $alreadyBooked = Booking::where('room_id', $room->id)
-                ->whereIn('status', ['pending','confirmed'])
-                ->whereDate('check_in', '<', $data['check_out'])
-                ->whereDate('check_out', '>', $data['check_in'])
-                ->sum('rooms_count');
-            if ($alreadyBooked + $data['rooms_count'] > $room->inventory) {
-                throw ValidationException::withMessages(['check_in' => 'Not enough rooms are available for the selected dates. Please choose different dates or fewer rooms.']);
-            }
             $nights = (int) now()->parse($data['check_in'])->diffInDays(now()->parse($data['check_out']));
             return Booking::create([
                 'booking_reference' => 'RIV-' . Str::upper(Str::random(8)),
